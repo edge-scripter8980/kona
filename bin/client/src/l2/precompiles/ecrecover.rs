@@ -16,7 +16,7 @@ const ECRECOVER_ADDRESS: Address = u64_to_address(1);
 pub(crate) const FPVM_ECRECOVER: PrecompileWithAddress =
     PrecompileWithAddress(ECRECOVER_ADDRESS, Precompile::Standard(fpvm_ecrecover));
 
-/// Performs an FPVM-accelerated `ecrecover` precompile.
+/// Performs an FPVM-accelerated `ecrecover` precompile call.
 fn fpvm_ecrecover(input: &Bytes, gas_limit: u64) -> PrecompileResult {
     const ECRECOVER_BASE: u64 = 3_000;
 
