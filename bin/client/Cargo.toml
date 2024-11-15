@@ -17,6 +17,7 @@ kona-driver.workspace = true
 kona-preimage.workspace = true
 kona-executor.workspace = true
 kona-common-proc.workspace = true
+kona-proof.workspace = true
 
 # Alloy
 alloy-rlp.workspace = true
