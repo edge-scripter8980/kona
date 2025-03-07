@@ -1,4 +1,4 @@
-//! The Optimism RPC API.
+//! The Optimism RPC API using `jsonrpsee`
 
 use alloc::{boxed::Box, string::String, vec::Vec};
 use core::net::IpAddr;
@@ -156,4 +156,18 @@ pub trait SupervisorApi {
         messages: Vec<ExecutingMessage>,
         min_safety: SafetyLevel,
     ) -> RpcResult<()>;
+}
+
+#[cfg(all(feature = "interop", feature = "client"))]
+impl<T> crate::CheckMessages for T
+where
+    T: SupervisorApiClient + Send + Sync,
+{
+    async fn check_messages(
+        &self,
+        messages: &[ExecutingMessage],
+        min_safety: SafetyLevel,
+    ) -> Result<(), crate::ExecutingMessageValidatorError> {
+        Ok(T::check_messages(self, messages.to_vec(), min_safety).await?)
+    }
 }
