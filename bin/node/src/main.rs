@@ -9,7 +9,6 @@
 pub mod cli;
 pub mod commands;
 pub mod flags;
-pub mod runtime;
 
 fn main() {
     use clap::Parser;
