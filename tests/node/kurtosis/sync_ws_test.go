@@ -1,6 +1,7 @@
-package node
+package node_kurtosis
 
 import (
+	"os"
 	"sync"
 	"testing"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"github.com/ethereum-optimism/optimism/op-devstack/dsl"
 	"github.com/ethereum-optimism/optimism/op-service/eth"
 	"github.com/ethereum/go-ethereum/common/hexutil"
+	kona_presets "github.com/op-rs/kona/node/presets"
 	"github.com/stretchr/testify/require"
 )
 
@@ -23,9 +25,11 @@ func TestSyncUnsafeBecomesSafe(gt *testing.T) {
 
 	t := devtest.ParallelT(gt)
 
-	out := NewMixedOpKona(t)
+	out := kona_presets.NewMixedOpKona(t)
 
-	nodes := out.L2CLNodes()
+	out.T.Gate().Equal(os.Getenv("DEVSTACK_ORCHESTRATOR"), "sysext", "this test is only valid in kurtosis")
+
+	nodes := out.L2CLKonaNodes()
 
 	var wg sync.WaitGroup
 	for _, node := range nodes {
@@ -36,13 +40,7 @@ func TestSyncUnsafeBecomesSafe(gt *testing.T) {
 			clRPC, err := GetNodeRPCEndpoint(t.Ctx(), node)
 			require.NoError(t, err, "failed to get RPC endpoint for node %s", clName)
 
-			if !isKonaNode(t, clRPC, clName) {
-				t.Log("node does not support ws endpoint, skipping sync test", clName)
-				return
-			}
-
-			wsRPC := websocketRPC(clRPC)
-			t.Log("node supports ws endpoint, continuing sync test", clName, wsRPC)
+			wsRPC := WebsocketRPC(clRPC)
 
 			unsafeBlocks := GetKonaWs(t, wsRPC, "unsafe_head", time.After(SECS_WAIT_FOR_UNSAFE_HEAD*time.Second))
 
@@ -80,9 +78,11 @@ func TestSyncUnsafeBecomesSafe(gt *testing.T) {
 func TestSyncUnsafe(gt *testing.T) {
 	t := devtest.ParallelT(gt)
 
-	out := NewMixedOpKona(t)
+	out := kona_presets.NewMixedOpKona(t)
 
-	nodes := out.L2CLNodes()
+	out.T.Gate().Equal(os.Getenv("DEVSTACK_ORCHESTRATOR"), "sysext", "this test is only valid in kurtosis")
+
+	nodes := out.L2CLKonaNodes()
 
 	var wg sync.WaitGroup
 	for _, node := range nodes {
@@ -93,13 +93,7 @@ func TestSyncUnsafe(gt *testing.T) {
 			clRPC, err := GetNodeRPCEndpoint(t.Ctx(), node)
 			require.NoError(t, err, "failed to get RPC endpoint for node %s", clName)
 
-			if !isKonaNode(t, clRPC, clName) {
-				t.Log("node does not support ws endpoint, skipping sync test", clName)
-				return
-			}
-
-			wsRPC := websocketRPC(clRPC)
-			t.Log("node supports ws endpoint, continuing sync test", clName, wsRPC)
+			wsRPC := WebsocketRPC(clRPC)
 
 			output := GetKonaWs(t, wsRPC, "unsafe_head", time.After(10*time.Second))
 
@@ -110,6 +104,7 @@ func TestSyncUnsafe(gt *testing.T) {
 				for _, node := range nodes {
 					otherCLRPC, err := GetNodeRPCEndpoint(t.Ctx(), &node)
 					require.NoError(t, err, "failed to get RPC endpoint for node %s", node.Escape().ID().Key())
+
 					otherCLNode := node.Escape().ID().Key()
 
 					syncStatus := &eth.SyncStatus{}
@@ -139,9 +134,11 @@ func TestSyncUnsafe(gt *testing.T) {
 func TestSyncSafe(gt *testing.T) {
 	t := devtest.ParallelT(gt)
 
-	out := NewMixedOpKona(t)
+	out := kona_presets.NewMixedOpKona(t)
 
-	nodes := out.L2CLNodes()
+	out.T.Gate().Equal(os.Getenv("DEVSTACK_ORCHESTRATOR"), "sysext", "this test is only valid in kurtosis")
+
+	nodes := out.L2CLKonaNodes()
 
 	var wg sync.WaitGroup
 	for _, node := range nodes {
@@ -152,13 +149,7 @@ func TestSyncSafe(gt *testing.T) {
 			clRPC, err := GetNodeRPCEndpoint(t.Ctx(), node)
 			require.NoError(t, err, "failed to get RPC endpoint for node %s", clName)
 
-			if !isKonaNode(t, clRPC, clName) {
-				t.Log("node does not support ws endpoint, skipping sync test", clName)
-				return
-			}
-
-			wsRPC := websocketRPC(clRPC)
-			t.Log("node supports ws endpoint, continuing sync test", clName, wsRPC)
+			wsRPC := WebsocketRPC(clRPC)
 
 			output := GetKonaWs(t, wsRPC, "safe_head", time.After(10*time.Second))
 
@@ -169,6 +160,7 @@ func TestSyncSafe(gt *testing.T) {
 				for _, node := range nodes {
 					otherCLRPC, err := GetNodeRPCEndpoint(t.Ctx(), &node)
 					require.NoError(t, err, "failed to get RPC endpoint for node %s", node.Escape().ID().Key())
+
 					otherCLNode := node.Escape().ID().Key()
 
 					syncStatus := &eth.SyncStatus{}
@@ -198,9 +190,11 @@ func TestSyncSafe(gt *testing.T) {
 func TestSyncFinalized(gt *testing.T) {
 	t := devtest.ParallelT(gt)
 
-	out := NewMixedOpKona(t)
+	out := kona_presets.NewMixedOpKona(t)
 
-	nodes := out.L2CLNodes()
+	out.T.Gate().Equal(os.Getenv("DEVSTACK_ORCHESTRATOR"), "sysext", "this test is only valid in kurtosis")
+
+	nodes := out.L2CLKonaNodes()
 
 	var wg sync.WaitGroup
 	for _, node := range nodes {
@@ -211,13 +205,7 @@ func TestSyncFinalized(gt *testing.T) {
 			clRPC, err := GetNodeRPCEndpoint(t.Ctx(), node)
 			require.NoError(t, err, "failed to get RPC endpoint for node %s", clName)
 
-			if !isKonaNode(t, clRPC, clName) {
-				t.Log("node does not support ws endpoint, skipping sync test", clName)
-				return
-			}
-
-			wsRPC := websocketRPC(clRPC)
-			t.Log("node supports ws endpoint, continuing sync test", clName, wsRPC)
+			wsRPC := WebsocketRPC(clRPC)
 
 			output := GetKonaWs(t, wsRPC, "finalized_head", time.After(4*time.Minute))
 
@@ -230,6 +218,7 @@ func TestSyncFinalized(gt *testing.T) {
 				for _, node := range nodes {
 					otherCLRPC, err := GetNodeRPCEndpoint(t.Ctx(), &node)
 					require.NoError(t, err, "failed to get RPC endpoint for node %s", node.Escape().ID().Key())
+
 					otherCLNode := node.Escape().ID().Key()
 
 					syncStatus := &eth.SyncStatus{}

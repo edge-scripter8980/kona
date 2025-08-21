@@ -9,6 +9,7 @@ import (
 	"github.com/ethereum-optimism/optimism/op-node/rollup"
 	"github.com/ethereum-optimism/optimism/op-service/apis"
 	"github.com/ethereum/go-ethereum/common"
+	kona_presets "github.com/op-rs/kona/node/presets"
 	"github.com/stretchr/testify/require"
 )
 
@@ -16,7 +17,7 @@ import (
 func TestP2PPeers(gt *testing.T) {
 	t := devtest.SerialT(gt)
 
-	out := NewMixedOpKona(t)
+	out := kona_presets.NewMixedOpKona(t)
 
 	p2pPeersAndPeerStats(t, out)
 
@@ -26,15 +27,14 @@ func TestP2PPeers(gt *testing.T) {
 }
 
 // Ensure that the `opp2p_peers` and `opp2p_self` RPC endpoints return the same information.
-func p2pSelfAndPeers(t devtest.T, out *MixedOpKonaPreset) {
-	nodes := out.L2CLKonaNodes
+func p2pSelfAndPeers(t devtest.T, out *kona_presets.MixedOpKonaPreset) {
+	nodes := out.L2CLKonaNodes()
 	var wg sync.WaitGroup
 	for _, node := range nodes {
 		wg.Add(1)
 		go func(node *dsl.L2CLNode) {
 			defer wg.Done()
-			clRPC, err := GetNodeRPCEndpoint(t.Ctx(), node)
-			require.NoError(t, err, "failed to get RPC endpoint for node %s", node.Escape().ID().Key())
+			clRPC := GetNodeRPCEndpoint(node)
 			clName := node.Escape().ID().Key()
 
 			// Gather the peers for the node.
@@ -48,13 +48,12 @@ func p2pSelfAndPeers(t devtest.T, out *MixedOpKonaPreset) {
 				for _, node := range nodes {
 					// We get the peer's info.
 					otherPeerInfo := &apis.PeerInfo{}
-					otherCLRPC, err := GetNodeRPCEndpoint(t.Ctx(), &node)
+					otherCLRPC := GetNodeRPCEndpoint(&node)
 					otherCLName := node.Escape().ID().Key()
-					require.NoError(t, err, "failed to get RPC endpoint for node %s", node.Escape().ID().Key())
 					require.NoError(t, SendRPCRequest(otherCLRPC, "opp2p_self", otherPeerInfo), "failed to send RPC request to node %s: %s", clName)
 
 					// These checks fail for the op-node. It seems that their p2p handler is flaky and doesn't always return the correct peer info.
-					if otherPeerInfo.PeerID == peer.PeerID && isKonaNode(t, otherCLRPC, otherCLName) {
+					if otherPeerInfo.PeerID == peer.PeerID {
 						require.Equal(t, otherPeerInfo.NodeID, peer.NodeID, "nodeID mismatch, %s", otherCLName)
 						require.Equal(t, otherPeerInfo.ProtocolVersion, peer.ProtocolVersion, "protocolVersion mismatch, %s", otherCLName)
 
@@ -86,15 +85,14 @@ func p2pSelfAndPeers(t devtest.T, out *MixedOpKonaPreset) {
 }
 
 // Check that the `opp2p_peers` and `opp2p_peerStats` RPC endpoints return coherent information.
-func p2pPeersAndPeerStats(t devtest.T, out *MixedOpKonaPreset) {
-	nodes := out.L2CLKonaNodes
+func p2pPeersAndPeerStats(t devtest.T, out *kona_presets.MixedOpKonaPreset) {
+	nodes := out.L2CLNodes()
 	var wg sync.WaitGroup
 	for _, node := range nodes {
 		wg.Add(1)
 		go func(node *dsl.L2CLNode) {
 			defer wg.Done()
-			clRPC, err := GetNodeRPCEndpoint(t.Ctx(), node)
-			require.NoError(t, err, "failed to get RPC endpoint for node %s", node.Escape().ID().Key())
+			clRPC := GetNodeRPCEndpoint(node)
 			clName := node.Escape().ID().Key()
 
 			peers := &apis.PeerDump{}
@@ -110,11 +108,10 @@ func p2pPeersAndPeerStats(t devtest.T, out *MixedOpKonaPreset) {
 	wg.Wait()
 }
 
-func p2pBanPeer(t devtest.T, out *MixedOpKonaPreset) {
-	nodes := out.L2CLKonaNodes
+func p2pBanPeer(t devtest.T, out *kona_presets.MixedOpKonaPreset) {
+	nodes := out.L2CLNodes()
 	for _, node := range nodes {
-		clRPC, err := GetNodeRPCEndpoint(t.Ctx(), &node)
-		require.NoError(t, err, "failed to get RPC endpoint for node %s", node.Escape().ID().Key())
+		clRPC := GetNodeRPCEndpoint(&node)
 		clName := node.Escape().ID().Key()
 
 		peers := &apis.PeerDump{}
@@ -164,8 +161,7 @@ func p2pBanPeer(t devtest.T, out *MixedOpKonaPreset) {
 }
 
 func rollupConfig(t devtest.T, node *dsl.L2CLNode) *rollup.Config {
-	clRPC, err := GetNodeRPCEndpoint(t.Ctx(), node)
-	require.NoError(t, err, "failed to get RPC endpoint for node %s", node.Escape().ID().Key())
+	clRPC := GetNodeRPCEndpoint(node)
 	clName := node.Escape().ID().Key()
 
 	rollupConfig := &rollup.Config{}
@@ -185,7 +181,7 @@ func rollupConfigMatches(t devtest.T, configA *rollup.Config, configB *rollup.Co
 func TestRollupConfig(gt *testing.T) {
 	t := devtest.ParallelT(gt)
 
-	out := NewMixedOpKona(t)
+	out := kona_presets.NewMixedOpKona(t)
 
 	rollupConfigs := make([]*rollup.Config, 0)
 

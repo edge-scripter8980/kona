@@ -1,4 +1,4 @@
-package node
+package node_kurtosis
 
 import (
 	"bytes"
@@ -12,7 +12,6 @@ import (
 
 	"github.com/ethereum-optimism/optimism/op-devstack/devtest"
 	"github.com/ethereum-optimism/optimism/op-devstack/dsl"
-	"github.com/ethereum-optimism/optimism/op-service/apis"
 	"github.com/ethereum-optimism/optimism/op-service/eth"
 	"github.com/gorilla/websocket"
 	"github.com/kurtosis-tech/kurtosis/api/golang/engine/lib/kurtosis_context"
@@ -20,6 +19,9 @@ import (
 )
 
 // --- Generic RPC request/response types -------------------------------------
+const (
+	DEFAULT_TIMEOUT = 10 * time.Second
+)
 
 type rpcRequest struct {
 	JSONRPC string      `json:"jsonrpc"`
@@ -49,7 +51,7 @@ type push[Out any] struct {
 	} `json:"params"`
 }
 
-func websocketRPC(clRPC string) string {
+func WebsocketRPC(clRPC string) string {
 	// Remove the leading http and replace it with ws.
 	return strings.Replace(clRPC, "http", "ws", 1)
 }
@@ -67,12 +69,8 @@ func supportsDevRPC(t devtest.T, clName string, clRPC string) bool {
 
 // ---------------------------------------------------------------------------
 
-const (
-	DEFAULT_TIMEOUT = 10 * time.Second
-)
-
 // GetCPUStats executes shell commands to get CPU usage statistics from a service
-func rpcEndpoint(ctx context.Context, serviceName string) (string, error) {
+func RpcEndpoint(ctx context.Context, serviceName string) (string, error) {
 	kurtosisCtx, err := kurtosis_context.NewKurtosisContextFromLocalEngine()
 	if err != nil {
 		return "", err
@@ -120,7 +118,7 @@ func rpcEndpoint(ctx context.Context, serviceName string) (string, error) {
 }
 
 func GetNodeRPCEndpoint(ctx context.Context, node *dsl.L2CLNode) (string, error) {
-	return rpcEndpoint(ctx, node.Escape().ID().Key())
+	return RpcEndpoint(ctx, node.Escape().ID().Key())
 }
 
 func SendRPCRequest[T any](addr string, method string, resOutput *T, params ...any) error {
@@ -261,17 +259,4 @@ func GetKonaWs[T any](t devtest.T, wsRPC string, method string, runUntil <-chan 
 
 func GetDevWS[T any](t devtest.T, wsRPC string, method string, runUntil <-chan T) []uint64 {
 	return GetPrefixedWs[T, uint64](t, "dev", wsRPC, method, runUntil)
-}
-
-func isKonaNode(t devtest.T, clRPC string, clName string) bool {
-	peerInfo := &apis.PeerInfo{}
-
-	require.NoError(t, SendRPCRequest(clRPC, "opp2p_self", peerInfo), "failed to send RPC request to node %s: %s", clName)
-
-	// For now, the ws endpoint is only supported by kona nodes.
-	if !strings.Contains(strings.ToLower(peerInfo.UserAgent), "kona") {
-		return false
-	}
-
-	return true
 }

@@ -1,8 +1,9 @@
-package node
+package node_kurtosis
 
 import (
 	"context"
 	"math"
+	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -11,6 +12,7 @@ import (
 	"github.com/ethereum-optimism/optimism/op-devstack/dsl"
 	"github.com/ethereum-optimism/optimism/op-supervisor/supervisor/types"
 	"github.com/kurtosis-tech/kurtosis/api/golang/engine/lib/kurtosis_context"
+	kona_presets "github.com/op-rs/kona/node/presets"
 	"github.com/stretchr/testify/require"
 )
 
@@ -20,7 +22,6 @@ const (
 
 // GetCPUStats executes shell commands to get CPU usage statistics from a service
 func GetCPUStats(t devtest.T, ctx context.Context, serviceName string) {
-
 	kurtosisCtx, err := kurtosis_context.NewKurtosisContextFromLocalEngine()
 	require.NoError(t, err, "failed to create kurtosis context")
 
@@ -55,19 +56,22 @@ func GetCPUStats(t devtest.T, ctx context.Context, serviceName string) {
 }
 
 // Ensure that the CPU usage for a kona-node is less than the max allowed.
+// Run this test only in kurtosis.
 func TestKurtosisCPUMonitor(gt *testing.T) {
 	t := devtest.ParallelT(gt)
-	out := NewMixedOpKona(t)
+	out := kona_presets.NewMixedOpKona(t)
 
-	out.T.Gate().LessOrEqual(len(out.L2CLKonaNodes), 1, "expected at most one kona-node")
+	out.T.Gate().Equal(os.Getenv("DEVSTACK_ORCHESTRATOR"), "sysext", "this test is only valid in kurtosis")
 
-	opNode := out.L2CLOpNodes[0]
-	konaNode := out.L2CLKonaNodes[0]
+	out.T.Gate().LessOrEqual(len(out.L2CLKonaNodes()), 1, "expected at most one kona-node")
 
-	// Wait for a few blocks to be produced before checking the CPU usage.
-	dsl.CheckAll(t, konaNode.ReachedFn(types.LocalUnsafe, 40, 80), opNode.ReachedFn(types.LocalUnsafe, 40, 80))
+	for _, node := range out.L2CLKonaNodes() {
+		// Wait for a few blocks to be produced before checking the CPU usage.
+		dsl.CheckAll(t, node.ReachedFn(types.LocalUnsafe, 40, 80))
 
-	ctx := context.Background()
+		ctx := context.Background()
 
-	GetCPUStats(t, ctx, konaNode.Escape().ID().Key())
+		GetCPUStats(t, ctx, node.Escape().ID().Key())
+	}
+
 }

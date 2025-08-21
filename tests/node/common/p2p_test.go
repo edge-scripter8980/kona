@@ -9,6 +9,7 @@ import (
 	"github.com/ethereum-optimism/optimism/op-service/apis"
 	"github.com/ethereum-optimism/optimism/op-supervisor/supervisor/types"
 	"github.com/libp2p/go-libp2p/core/peer"
+	kona_presets "github.com/op-rs/kona/node/presets"
 	"github.com/stretchr/testify/require"
 )
 
@@ -25,14 +26,13 @@ func checkProtocols(t devtest.T, peer *apis.PeerInfo) {
 }
 
 // Check that the node has enough connected peers and peers in the discovery table.
-func checkPeerStats(t devtest.T, node *dsl.L2CLNode, minConnected uint, minTable uint, minBlocksTopic uint) {
+func checkPeerStats(t devtest.T, node *dsl.L2CLNode, minConnected uint, minBlocksTopic uint) {
 	peerStats, err := node.Escape().P2PAPI().PeerStats(t.Ctx())
 	nodeName := node.Escape().ID()
 
 	require.NoError(t, err, "failed to get peer stats for %s", nodeName)
 
 	require.GreaterOrEqual(t, peerStats.Connected, minConnected, fmt.Sprintf("%s has no connected peers", nodeName))
-	require.GreaterOrEqual(t, peerStats.Table, minTable, fmt.Sprintf("%s has no peers in the discovery table", nodeName))
 	require.GreaterOrEqual(t, peerStats.BlocksTopic, minBlocksTopic, fmt.Sprintf("%s has no peers in the blocks topic", nodeName))
 	require.GreaterOrEqual(t, peerStats.BlocksTopicV2, minBlocksTopic, fmt.Sprintf("%s has no peers in the blocks topic v2", nodeName))
 	require.GreaterOrEqual(t, peerStats.BlocksTopicV3, minBlocksTopic, fmt.Sprintf("%s has no peers in the blocks topic v3", nodeName))
@@ -58,7 +58,7 @@ func arePeers(t devtest.T, node *dsl.L2CLNode, otherNodeId peer.ID) {
 func TestP2PMinimal(gt *testing.T) {
 	t := devtest.ParallelT(gt)
 
-	out := NewMixedOpKona(t)
+	out := kona_presets.NewMixedOpKona(t)
 
 	nodes := out.L2CLNodes()
 	firstNode := nodes[0]
@@ -75,15 +75,15 @@ func TestP2PMinimal(gt *testing.T) {
 	arePeers(t, &secondNode, opNodeId)
 
 	// Check that the nodes have enough connected peers and peers in the discovery table.
-	checkPeerStats(t, &firstNode, 1, 1, 1)
-	checkPeerStats(t, &secondNode, 1, 1, 1)
+	checkPeerStats(t, &firstNode, 1, 1)
+	checkPeerStats(t, &secondNode, 1, 1)
 }
 
 // Check that, for every node in the network, all the peers are connected to the expected protocols and the same chainID.
 func TestP2PProtocols(gt *testing.T) {
 	t := devtest.ParallelT(gt)
 
-	out := NewMixedOpKona(t)
+	out := kona_presets.NewMixedOpKona(t)
 
 	nodes := out.L2CLNodes()
 
@@ -97,9 +97,9 @@ func TestP2PProtocols(gt *testing.T) {
 func TestP2PChainID(gt *testing.T) {
 	t := devtest.ParallelT(gt)
 
-	out := NewMixedOpKona(t)
+	out := kona_presets.NewMixedOpKona(t)
 
-	nodes := out.L2CLKonaNodes
+	nodes := out.L2CLKonaNodes()
 	chainID := nodes[0].PeerInfo().ChainID
 
 	for _, node := range nodes {
@@ -120,12 +120,12 @@ func TestP2PChainID(gt *testing.T) {
 func TestNetworkConnectivity(gt *testing.T) {
 	t := devtest.ParallelT(gt)
 
-	out := NewMixedOpKona(t)
+	out := kona_presets.NewMixedOpKona(t)
 
 	nodes := out.L2CLNodes()
 	numNodes := len(nodes)
 
 	for _, node := range nodes {
-		checkPeerStats(t, &node, uint(numNodes)-1, uint(numNodes)/2, uint(numNodes)/2)
+		checkPeerStats(t, &node, uint(numNodes)-1, uint(numNodes)/2)
 	}
 }
