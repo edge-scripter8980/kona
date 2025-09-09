@@ -40,13 +40,13 @@ jobs:
           cache-dependency-path: "**/go.sum"
 
       - name: common tests for node with sysgo orchestrator
-        run: just test-e2e-sysgo node/common
+        run: just test-e2e-sysgo node node/common
 
       - name: restart tests for node with sysgo orchestrator
-        run: just test-e2e-sysgo node/restart
+        run: just test-e2e-sysgo node node/restart
 
       - name: l2 reorg tests for node with sysgo orchestrator
-        run: just test-e2e-sysgo node/l2_reorg
+        run: just test-e2e-sysgo node node/l2_reorg
 
 
 
